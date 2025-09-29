@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Open Art Gallery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+    }
+    header {
+      background: #333;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+    }
+    .logout-btn {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      background: red;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .logout-btn:hover {
+      background: darkred;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px;
+    }
+    .controls select,
+    .controls button {
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .controls select {
+      width: 250px;
+      border: 1px solid #ccc;
+    }
+    .controls button {
+      background: #555;
+      color: white;
+    }
+    .controls button:hover {
+      background: #777;
+    }
+    #message {
+      text-align: center;
+      margin: 10px;
+      font-weight: bold;
+      color: green;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 15px;
+      padding: 20px;
+    }
+    .gallery-item img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    .gallery-item img:hover {
+      transform: scale(1.05);
+    }
+    #loadMoreBtn {
+      display: block;
+      margin: 30px auto;
+      padding: 10px 20px;
+      background: #555;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      flex-direction: column;
+      padding: 20px;
+      overflow: auto;
+    }
+    .modal.hidden {
+      display: none;
+    }
+    .modal-img-wrapper {
+      position: relative;
+      max-width: 90%;
+      max-height: 70vh;
+      width: 100%;
+      text-align: center;
+    }
+    .modal img {
+      max-width: 100%;
+      max-height: 70vh;
+      border-radius: 10px;
+    }
+    .close-modal {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 36px;
+      color: white;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      line-height: 40px;
+      text-align: center;
+      user-select: none;
+      transition: background 0.3s;
+      z-index: 10;
+    }
+    .close-modal:hover {
+      background: rgba(0, 0, 0, 0.7);
+    }
+    .modal-content {
+      color: white;
+      margin-top: 12px;
+      text-align: center;
+      width: 100%;
+      max-width: 600px;
+    }
+    .modal-author {
+      font-size: 1.1em;
+      margin-bottom: 12px;
+    }
+    .modal-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .modal-buttons button {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #555;
+      color: white;
+      cursor: pointer;
+      min-width: 140px;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    .modal-buttons button:hover {
+      background: #777;
+    }
+    .no-images-message {
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.2em;
+      margin: 30px;
+      color: #444;
+    }
+     /* Modal base */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      flex-direction: column;
+      padding: 20px;
+      overflow: auto;
+    }
+    .modal.hidden {
+      display: none;
+    }
+    .modal-content-box {
+      background: #222;
+      padding: 20px;
+      border-radius: 10px;
+      color: white;
+      max-width: 600px;
+      width: 90%;
+      text-align: center;
+      position: relative;
+    }
+    .modal-content-box h2 {
+      margin-top: 0;
+    }
+    .close-modal {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      font-size: 28px;
+      color: white;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 50%;
+      width: 35px;
+      height: 35px;
+      line-height: 35px;
+      text-align: center;
+      user-select: none;
+      transition: background 0.3s;
+      z-index: 10;
+    }
+    .close-modal:hover {
+      background: rgba(0, 0, 0, 0.7);
+    }
+    .modal-content-box button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #555;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-content-box button:hover {
+      background: #777;
+    }
+    .no-images-message {
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.2em;
+      margin: 30px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Open Art Gallery</h1>
+    <button class="logout-btn" onclick="window.location.href='welcome.html'">Logout</button>
+  </header>
+
+  <div class="controls">
+    <select id="authorDropdown">
+      <option value="">Select author...</option>
+    </select>
+    <button id="searchBtn">Search</button>
+    <button id="resetBtn">Reset</button>
+    <button id="favoritesBtn">View Favorites</button>
+    <button id="downloadsBtn">View Downloads</button>
+     <button id="aboutBtn">About</button>
+    <button id="helpBtn">Help</button>
+  </div>
+  <div id="message"></div>
+
+  <main>
+    <div id="gallery" class="gallery-grid"></div>
+    <button id="loadMoreBtn">Load More</button>
+  </main>
+
+
+  <div id="imageModal" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="modalAuthor">
+    <div class="modal-img-wrapper">
+      <span id="closeModal" class="close-modal" title="Close modal">&times;</span>
+      <img id="modalImg" src="" alt="" />
+    </div>
+    <div class="modal-content">
+      <p id="modalAuthor" class="modal-author"></p>
+      <div class="modal-buttons">
+        <button id="downloadBtn">Download</button>
+        <button id="favoriteBtn">Add to Favorites</button>
+        <button id="removeBtn" style="display:none;">Remove</button>
+      </div>
+    </div>
+  </div>
+ 
+  <div id="aboutModal" class="modal hidden">
+    <div class="modal-content-box" style="max-height:80vh; overflow-y:auto;">
+      <span id="closeAbout" class="close-modal">&times;</span>
+      <h2>About Picsum Art Gallery</h2>
+
+      <p>
+        <strong>Open Art Gallery</strong> is a modern, browser-based web application 
+        created to showcase high-quality random images using the 
+        <a href="https://picsum.photos/" target="_blank" style="color:#66ccff;">Lorem Picsum API</a>.  
+        It is designed for both casual users who enjoy photography and developers 
+        who want to learn about <em>JavaScript, CSS, and API-driven web applications</em>.
+      </p>
+
+      <h3>🌟 Features</h3>
+      <ul style="text-align:left; line-height:1.7;">
+        <li>🔍 <b>Search by Author</b> – Find photos from specific photographers.</li>
+        <li>❤ <b>Favorites</b> – Save your favorite images and revisit them anytime.</li>
+        <li>⬇ <b>Downloads</b> – Download full-resolution images directly to your device.</li>
+        <li>🖼 <b>Modal Viewer</b> – View enlarged versions of images in a distraction-free mode.</li>
+        <li>➕ <b>Load More</b> – Continuously explore new content without refreshing the page.</li>
+        <li>📱 <b>Responsive Layout</b> – Works smoothly on desktop, tablet, and mobile screens.</li>
+      </ul>
+
+      <h3>🎯 Purpose of This Project</h3>
+      <p>
+        The goal of this project is to combine <b>visual creativity</b> with 
+        <b>technical learning</b>. It demonstrates how to:
+      </p>
+      <ul style="text-align:left; line-height:1.7;">
+        <li>Fetch data dynamically from an external API.</li>
+        <li>Build a responsive image grid layout using CSS Grid.</li>
+        <li>Manipulate the DOM with JavaScript to display content dynamically.</li>
+        <li>Create modals, buttons, and interactive UI components.</li>
+        <li>Store data locally for features like Favorites and Downloads.</li>
+      </ul>
+
+      <h3>📖 How It Works</h3>
+      <ol style="text-align:left; line-height:1.7;">
+        <li>The app requests a list of images from the Picsum API.</li>
+        <li>Each image is displayed in a responsive grid with author details.</li>
+        <li>Clicking an image opens it in a larger modal view.</li>
+        <li>Users can download images or add them to a Favorites list.</li>
+        <li>The Load More button fetches additional content dynamically.</li>
+      </ol>
+
+      <h3>👨‍💻 Technologies Used</h3>
+      <ul style="text-align:left; line-height:1.7;">
+        <li><b>HTML5</b> – Structure of the gallery.</li>
+        <li><b>CSS3</b> – Styling, responsive grid layout, and hover effects.</li>
+        <li><b>JavaScript (ES6)</b> – Fetch API, event handling, DOM manipulation.</li>
+        <li><b>Local Storage</b> – For saving Favorites and Downloads.</li>
+        <li><b>Picsum API</b> – Data source for all images and authors.</li>
+      </ul>
+
+      <h3>👨‍🎨 Credits</h3>
+      <p>
+        All images are provided by 
+        <a href="https://picsum.photos/" target="_blank" style="color:#66ccff;">Lorem Picsum</a>, 
+        an open-source image service for developers and designers.  
+        The web app was designed and coded as a learning project to 
+        demonstrate <b>front-end development concepts</b>.
+      </p>
+
+      <h3>🚀 Future Enhancements</h3>
+      <ul style="text-align:left; line-height:1.7;">
+        <li>🔹 Dark/Light mode toggle for better user experience.</li>
+        <li>🔹 User accounts with cloud-synced favorites.</li>
+        <li>🔹 Slideshow mode with autoplay.</li>
+        <li>🔹 Advanced filters (by resolution, color palette, category).</li>
+        <li>🔹 Integration with external photo APIs (e.g., Unsplash, Pexels).</li>
+      </ul>
+
+      <h3>📌 Conclusion</h3>
+      <p>
+        <strong>Picsum Art Gallery</strong> is more than just an image viewer — 
+        it is a simple yet powerful demonstration of how modern websites 
+        can blend <b>design, interactivity, and external data</b>.  
+        Whether you are here to explore random photos or to study 
+        how a web app works under the hood, we hope this gallery 
+        inspires you to build and create more!
+      </p>
+
+      <button id="aboutCloseBtn">Close</button>
+    </div>
+  </div>
+  
+  <div id="helpModal" class="modal hidden">
+    <div class="modal-content-box">
+      <span id="closeHelp" class="close-modal">&times;</span>
+      <h2>Help</h2>
+      <p>🔹 Use the dropdown and Search button to filter images by author.<br>
+         🔹 Click any image to open it in a modal.<br>
+         🔹 Use "Download" to save an image locally.<br>
+         🔹 Mark images as Favorites and view them anytime.<br>
+         🔹 Use Reset to return to the main gallery.</p>
+      <button id="helpCloseBtn">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // ====== All your existing gallery JS remains exactly the same ======
+    const gallery = document.getElementById("gallery");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    const searchBtn = document.getElementById("searchBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const authorDropdown = document.getElementById("authorDropdown");
+    const favoritesBtn = document.getElementById("favoritesBtn");
+    const downloadsBtn = document.getElementById("downloadsBtn");
+    const messageEl = document.getElementById("message");
+
+    const modal = document.getElementById("imageModal");
+    const modalImg = document.getElementById("modalImg");
+    const modalAuthor = document.getElementById("modalAuthor");
+    const closeModal = document.getElementById("closeModal");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const favoriteBtn = document.getElementById("favoriteBtn");
+    const removeBtn = document.getElementById("removeBtn");
+
+    // Buttons
+    const aboutBtn = document.getElementById("aboutBtn");
+    const helpBtn = document.getElementById("helpBtn");
+    const aboutModal = document.getElementById("aboutModal");
+    const helpModal = document.getElementById("helpModal");
+    const closeAbout = document.getElementById("closeAbout");
+    const closeHelp = document.getElementById("closeHelp");
+    const aboutCloseBtn = document.getElementById("aboutCloseBtn");
+    const helpCloseBtn = document.getElementById("helpCloseBtn");
+
+    let currentPage = 1;
+    let allImages = [];
+    let selectedImage = null;
+    let currentView = "gallery";
+
+    async function fetchImages(page = 1, limit = 12) {
+      const res = await fetch(
+        `https://picsum.photos/v2/list?page=${page}&limit=${limit}`
+      );
+      return await res.json();
+    }
+
+    function populateAuthorDropdown(images) {
+      authorDropdown.innerHTML = `<option value="">Select author...</option>`;
+      const authors = [...new Set(images.map((img) => img.author))].sort();
+      authors.forEach((author) => {
+        const option = document.createElement("option");
+        option.value = author;
+        option.textContent = author;
+        authorDropdown.appendChild(option);
+      });
+    }
+
+    function showMessage(text, isError = false) {
+      messageEl.style.color = isError ? "red" : "green";
+      messageEl.textContent = text;
+      setTimeout(() => {
+        messageEl.textContent = "";
+      }, 3000);
+    }
+
+    function renderImages(images) {
+      gallery.innerHTML = "";
+      if (images.length === 0) {
+        gallery.innerHTML =` <p class="no-images-message">No images found.</p>`;
+        showMessage("No results found", true);
+        return;
+      }
+      images.forEach((image) => {
+        const div = document.createElement("div");
+        div.className = "gallery-item";
+        const img = document.createElement("img");
+        img.src = `https://picsum.photos/id/${image.id}/400/300`;
+        img.alt = image.author;
+        img.title = image.author;
+        img.addEventListener("click", () => openModal(image));
+        div.appendChild(img);
+        gallery.appendChild(div);
+      });
+    }
+
+    function openModal(image) {
+      selectedImage = image;
+      modal.classList.remove("hidden");
+      modalImg.src = `https://picsum.photos/id/${image.id}/1000/700`;
+      modalImg.alt = `Photo by ${image.author}`;
+      modalAuthor.textContent = `Author: ${image.author}`;
+
+      removeBtn.style.display = "none";
+      downloadBtn.style.display = "inline-block";
+      favoriteBtn.style.display = "inline-block";
+
+      if (currentView === "downloads") {
+        downloadBtn.style.display = "none";
+        favoriteBtn.style.display = "none";
+        removeBtn.style.display = "inline-block";
+        removeBtn.textContent = "Remove Download";
+      } else if (currentView === "favorites") {
+        downloadBtn.style.display = "none";
+        favoriteBtn.style.display = "none";
+        removeBtn.style.display = "inline-block";
+        removeBtn.textContent = "Remove Favorite";
+      } else {
+        const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+        const downloads = JSON.parse(localStorage.getItem("downloads")) || [];
+
+        favoriteBtn.textContent = favorites.find((f) => f.id === image.id)
+          ? "Remove Favorite"
+          : "Add to Favorites";
+        downloadBtn.textContent = downloads.find((d) => d.id === image.id)
+          ? "Remove Download"
+          : "Download";
+      }
+    }
+
+      // Show modals
+    aboutBtn.addEventListener("click", () => aboutModal.classList.remove("hidden"));
+    helpBtn.addEventListener("click", () => helpModal.classList.remove("hidden"));
+
+    // Close modals
+    closeAbout.addEventListener("click", () => aboutModal.classList.add("hidden"));
+    closeHelp.addEventListener("click", () => helpModal.classList.add("hidden"));
+    aboutCloseBtn.addEventListener("click", () => aboutModal.classList.add("hidden"));
+    helpCloseBtn.addEventListener("click", () => helpModal.classList.add("hidden"));
+
+    // Close on Escape key
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        aboutModal.classList.add("hidden");
+        helpModal.classList.add("hidden");
+      }
+    });
+
+    function closeModalFunc() {
+      modal.classList.add("hidden");
+      modalImg.src = "";
+      selectedImage = null;
+    }
+
+    closeModal.addEventListener("click", closeModalFunc);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModalFunc();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!selectedImage) return;
+
+      let downloads = JSON.parse(localStorage.getItem("downloads")) || [];
+      const index = downloads.findIndex((d) => d.id === selectedImage.id);
+
+      if (index === -1) {
+        downloads.push(selectedImage);
+        localStorage.setItem("downloads", JSON.stringify(downloads));
+
+        const link = document.createElement("a");
+        link.href =` https://picsum.photos/id/${selectedImage.id}/800/600`;
+        link.download = `image-${selectedImage.id}.jpg`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        showMessage("Image added to downloads");
+        downloadBtn.textContent = "Remove Download";
+      } else {
+        downloads.splice(index, 1);
+        localStorage.setItem("downloads", JSON.stringify(downloads));
+        showMessage("Removed from downloads");
+        downloadBtn.textContent = "Download";
+      }
+    });
+
+    favoriteBtn.addEventListener("click", () => {
+      if (!selectedImage) return;
+
+      let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+      const index = favorites.findIndex((f) => f.id === selectedImage.id);
+
+      if (index === -1) {
+        favorites.push(selectedImage);
+        localStorage.setItem("favorites", JSON.stringify(favorites));
+        showMessage("Image added to favorites");
+        favoriteBtn.textContent = "Remove Favorite";
+      } else {
+        favorites.splice(index, 1);
+        localStorage.setItem("favorites", JSON.stringify(favorites));
+        showMessage("Removed from favorites");
+        favoriteBtn.textContent = "Add to Favorites";
+      }
+    });
+
+    removeBtn.addEventListener("click", () => {
+      if (!selectedImage) return;
+
+      if (currentView === "downloads") {
+        let downloads = JSON.parse(localStorage.getItem("downloads")) || [];
+        downloads = downloads.filter((d) => d.id !== selectedImage.id);
+        localStorage.setItem("downloads", JSON.stringify(downloads));
+        showMessage("Removed from downloads");
+        renderDownloads();
+      } else if (currentView === "favorites") {
+        let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+        favorites = favorites.filter((f) => f.id !== selectedImage.id);
+        localStorage.setItem("favorites", JSON.stringify(favorites));
+        showMessage("Removed from favorites");
+        renderFavorites();
+      }
+      closeModalFunc();
+    });
+
+    searchBtn.addEventListener("click", () => {
+      const author = authorDropdown.value.trim();
+      if (!author) {
+        showMessage("Please select an author to search", true);
+        return;
+      }
+
+      const filtered = allImages.filter((img) => img.author === author);
+      currentView = "search";
+      loadMoreBtn.style.display = "none";
+
+      if (filtered.length === 0) {
+        gallery.innerHTML = `<p class="no-images-message">No images found for author "${author}".</p>`;
+        showMessage("No images found", true);
+      } else {
+        renderImages(filtered);
+        showMessage(`${filtered.length} image(s) found for "${author}"`);
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      currentView = "gallery";
+      loadMoreBtn.style.display = "block";
+      authorDropdown.value = "";
+      renderImages(allImages);
+      showMessage("Gallery reset");
+    });
+
+    favoritesBtn.addEventListener("click", () => {
+      currentView = "favorites";
+      loadMoreBtn.style.display = "none";
+      renderFavorites();
+    });
+
+    downloadsBtn.addEventListener("click", () => {
+      currentView = "downloads";
+      loadMoreBtn.style.display = "none";
+      renderDownloads();
+    });
+
+    function renderFavorites() {
+      const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+      if (favorites.length === 0) {
+        gallery.innerHTML = `<p class="no-images-message">No favorite images found.</p>`;
+      } else {
+        renderImages(favorites);
+      }
+    }
+
+    function renderDownloads() {
+      const downloads = JSON.parse(localStorage.getItem("downloads")) || [];
+      if (downloads.length === 0) {
+        gallery.innerHTML = `<p class="no-images-message">No downloaded images found.</p>`;
+      } else {
+        renderImages(downloads);
+      }
+    }
+
+    loadMoreBtn.addEventListener("click", async () => {
+      currentPage++;
+      const newImages = await fetchImages(currentPage);
+      allImages = allImages.concat(newImages);
+      renderImages(allImages);
+      populateAuthorDropdown(allImages);
+    });
+
+    (async () => {
+      const initialImages = await fetchImages(currentPage);
+      allImages = initialImages;
+      renderImages(allImages);
+      populateAuthorDropdown(allImages);
+    })();
+  </script>
+</body>
+</html>
