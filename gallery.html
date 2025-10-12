@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Open Art Gallery</title>
+  <title>Picsum Art Gallery</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     body {
@@ -253,7 +253,7 @@
 <body>
   <header>
     <h1>Open Art Gallery</h1>
-    <button class="logout-btn" onclick="window.location.href='welcome.html'">Logout</button>
+ <button class="logout-btn" onclick="window.location.href='logout.php'">Logout</button>
   </header>
 
   <div class="controls">
@@ -273,7 +273,6 @@
     <div id="gallery" class="gallery-grid"></div>
     <button id="loadMoreBtn">Load More</button>
   </main>
-
 
   <div id="imageModal" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="modalAuthor">
     <div class="modal-img-wrapper">
@@ -390,12 +389,11 @@
   </div>
 
   <script>
-    // ====== All your existing gallery JS remains exactly the same ======
     const gallery = document.getElementById("gallery");
     const loadMoreBtn = document.getElementById("loadMoreBtn");
     const searchBtn = document.getElementById("searchBtn");
     const resetBtn = document.getElementById("resetBtn");
-    const authorDropdown = document.getElementById("authorDropdown");
+  const authorDropdown = document.getElementById("authorDropdown");
     const favoritesBtn = document.getElementById("favoritesBtn");
     const downloadsBtn = document.getElementById("downloadsBtn");
     const messageEl = document.getElementById("message");
@@ -423,7 +421,7 @@
     let selectedImage = null;
     let currentView = "gallery";
 
-    async function fetchImages(page = 1, limit = 12) {
+    async function fetchImages(page = 1, limit = 20) {
       const res = await fetch(
         `https://picsum.photos/v2/list?page=${page}&limit=${limit}`
       );
@@ -431,7 +429,7 @@
     }
 
     function populateAuthorDropdown(images) {
-      authorDropdown.innerHTML = `<option value="">Select author...</option>`;
+ authorDropdown.innerHTML=`<optionvalue="">Selectauthor... </option>`;
       const authors = [...new Set(images.map((img) => img.author))].sort();
       authors.forEach((author) => {
         const option = document.createElement("option");
@@ -503,17 +501,40 @@
       }
     }
 
-      // Show modals
-    aboutBtn.addEventListener("click", () => aboutModal.classList.remove("hidden"));
-    helpBtn.addEventListener("click", () => helpModal.classList.remove("hidden"));
+     
+ async function syncWithDatabase(action, image) {
+  const userId = localStorage.getItem("user_id");
+  if (!userId) return;
 
-    // Close modals
-    closeAbout.addEventListener("click", () => aboutModal.classList.add("hidden"));
-    closeHelp.addEventListener("click", () => helpModal.classList.add("hidden"));
-    aboutCloseBtn.addEventListener("click", () => aboutModal.classList.add("hidden"));
-    helpCloseBtn.addEventListener("click", () => helpModal.classList.add("hidden"));
+  console.log("🔍 Syncing to database...", { action, userId, image }); // <-- ADD THIS
 
-    // Close on Escape key
+  try {
+    const response = await fetch("save_action.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: userId,
+        image_id: image.id,
+        author: image.author,
+        image_url: image.download_url,
+        action: action,
+      }),
+    });
+
+    const data = await response.json();
+    console.log("✅ DB response:", data); // <-- ADD THIS
+  } catch (err) {
+    console.error("❌ Database sync failed:", err);
+  }
+}
+aboutBtn.addEventListener("click",()=>aboutModal.classList.remove("hidden"));
+ helpBtn.addEventListener("click",()=>helpModal.classList.remove("hidden"));
+
+ closeAbout.addEventListener("click",()=>aboutModal.classList.add("hidden"));
+closeHelp.addEventListener("click",()=>helpModal.classList.add("hidden"));
+aboutCloseBtn.addEventListener("click",()=>aboutModal.classList.add("hidden"));
+helpCloseBtn.addEventListener("click",()=>helpModal.classList.add("hidden"));
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         aboutModal.classList.add("hidden");
@@ -541,6 +562,7 @@
       if (index === -1) {
         downloads.push(selectedImage);
         localStorage.setItem("downloads", JSON.stringify(downloads));
+        syncWithDatabase("download", selectedImage);
 
         const link = document.createElement("a");
         link.href =` https://picsum.photos/id/${selectedImage.id}/800/600`;
@@ -554,6 +576,8 @@
       } else {
         downloads.splice(index, 1);
         localStorage.setItem("downloads", JSON.stringify(downloads));
+        syncWithDatabase("download", selectedImage);
+
         showMessage("Removed from downloads");
         downloadBtn.textContent = "Download";
       }
@@ -568,11 +592,15 @@
       if (index === -1) {
         favorites.push(selectedImage);
         localStorage.setItem("favorites", JSON.stringify(favorites));
+        syncWithDatabase("favorite", selectedImage);
+
         showMessage("Image added to favorites");
         favoriteBtn.textContent = "Remove Favorite";
       } else {
         favorites.splice(index, 1);
         localStorage.setItem("favorites", JSON.stringify(favorites));
+        syncWithDatabase("favorite", selectedImage);
+
         showMessage("Removed from favorites");
         favoriteBtn.textContent = "Add to Favorites";
       }
